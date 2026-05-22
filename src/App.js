@@ -1,72 +1,63 @@
 import React, { useEffect, useState } from "react";
+import "./App.css";
 
-const CLIENT_ID = "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
-
-const REDIRECT_URI =
-  "https://salesforce-validation-rule-manager.vercel.app";
+const CLIENT_ID = "YOUR_CLIENT_ID";
+const REDIRECT_URI = window.location.origin;
+const AUTH_URL =
+  `https://login.salesforce.com/services/oauth2/authorize?response_type=token&client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}`;
 
 function App() {
   const [accessToken, setAccessToken] = useState("");
-  const [instanceUrl, setInstanceUrl] = useState("");
   const [rules, setRules] = useState([]);
 
-  // Handle login redirect
   useEffect(() => {
     const hash = window.location.hash;
 
     if (hash) {
-      const params = new URLSearchParams(hash.replace("#", ""));
-      const token = params.get("access_token");
-      const instance = params.get("instance_url");
+      const token = new URLSearchParams(hash.substring(1)).get(
+        "access_token"
+      );
 
-      if (token) {
-        localStorage.setItem("access_token", token);
-        localStorage.setItem("instance_url", instance);
-
-        setAccessToken(token);
-        setInstanceUrl(instance);
-      }
-    } else {
-      const token = localStorage.getItem("access_token");
-      const instance = localStorage.getItem("instance_url");
-
-      if (token) {
-        setAccessToken(token);
-        setInstanceUrl(instance);
-      }
+      setAccessToken(token);
     }
   }, []);
 
-  // Salesforce Login
-  const loginToSalesforce = () => {
-    const authUrl =
-      `https://login.salesforce.com/services/oauth2/authorize` +
-      `?response_type=token` +
-      `&client_id=${CLIENT_ID}` +
-      `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}`;
-
-    window.location.href = authUrl;
+  const login = () => {
+    window.location.href = AUTH_URL;
   };
 
-  // Get Validation Rules
   const getValidationRules = async () => {
-    try {
-      const fakeRules = [
-        { id: 1, name: "Phone_Required", active: true },
-        { id: 2, name: "Website_Required", active: true },
-        { id: 3, name: "BillingCity_Required", active: true },
-        { id: 4, name: "Revenue_Positive", active: true },
-        { id: 5, name: "Account_Name_Length", active: true },
-      ];
+    const dummyRules = [
+      {
+        id: 1,
+        name: "Phone_Required",
+        active: false,
+      },
+      {
+        id: 2,
+        name: "Website_Required",
+        active: true,
+      },
+      {
+        id: 3,
+        name: "BillingCity_Required",
+        active: true,
+      },
+      {
+        id: 4,
+        name: "Revenue_Positive",
+        active: true,
+      },
+      {
+        id: 5,
+        name: "Account_Name_Length",
+        active: true,
+      },
+    ];
 
-      setRules(fakeRules);
-    } catch (error) {
-      alert("Error fetching validation rules");
-      console.log(error);
-    }
+    setRules(dummyRules);
   };
 
-  // Toggle Status
   const toggleRule = (id) => {
     const updatedRules = rules.map((rule) =>
       rule.id === id
@@ -78,13 +69,11 @@ function App() {
   };
 
   return (
-    <div style={{ padding: "30px", fontFamily: "Arial" }}>
+    <div style={{ padding: "30px" }}>
       <h1>Salesforce Validation Rule Manager</h1>
 
       {!accessToken ? (
-        <button onClick={loginToSalesforce}>
-          Login with Salesforce
-        </button>
+        <button onClick={login}>Login with Salesforce</button>
       ) : (
         <>
           <h2>Login Successful 🎉</h2>
@@ -93,7 +82,7 @@ function App() {
             Get Validation Rules
           </button>
 
-          <h2 style={{ marginTop: "20px" }}>
+          <h2 style={{ marginTop: "30px" }}>
             Validation Rules
           </h2>
 
