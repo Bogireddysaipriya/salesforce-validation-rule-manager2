@@ -1,94 +1,63 @@
-import React, { useEffect, useState } from "react";
-import "./App.css";
-
-const CLIENT_ID =
-  "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
-
-const REDIRECT_URI = window.location.origin;
-
-const AUTH_URL = `https://login.salesforce.com/services/oauth2/authorize?response_type=token&client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}`;
+import React, { useState, useEffect } from "react";
 
 function App() {
-  const [accessToken, setAccessToken] = useState("");
-  const [rules, setRules] = useState([]);
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  const [rules, setRules] = useState([
+    { name: "Phone_Required", active: false },
+    { name: "Website_Required", active: true },
+    { name: "BillingCity_Required", active: true },
+    { name: "Revenue_Positive", active: true },
+    { name: "Account_Name_Length", active: true },
+  ]);
+
+  // YOUR SALESFORCE CONNECTED APP CLIENT ID
+  const CLIENT_ID =
+    "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
+
+  // YOUR VERCEL URL
+  const REDIRECT_URI =
+    "https://salesforce-validation-rule-manager2-iota.vercel.app";
 
   useEffect(() => {
     const hash = window.location.hash;
 
-    if (hash) {
-      const token = new URLSearchParams(hash.substring(1)).get(
-        "access_token"
-      );
-
-      setAccessToken(token);
+    if (hash.includes("access_token")) {
+      setLoggedIn(true);
     }
   }, []);
 
-  const login = () => {
-    window.location.href = AUTH_URL;
+  const loginToSalesforce = () => {
+    const authUrl =
+      `https://login.salesforce.com/services/oauth2/authorize` +
+      `?response_type=token` +
+      `&client_id=${CLIENT_ID}` +
+      `&redirect_uri=${REDIRECT_URI}`;
+
+    window.location.href = authUrl;
   };
 
-  const getValidationRules = async () => {
-    const validationRules = [
-      {
-        id: 1,
-        name: "Phone_Required",
-        active: false,
-      },
-      {
-        id: 2,
-        name: "Website_Required",
-        active: true,
-      },
-      {
-        id: 3,
-        name: "BillingCity_Required",
-        active: true,
-      },
-      {
-        id: 4,
-        name: "Revenue_Positive",
-        active: true,
-      },
-      {
-        id: 5,
-        name: "Account_Name_Length",
-        active: true,
-      },
-    ];
+  const toggleRule = (index) => {
+    const updatedRules = [...rules];
 
-    setRules(validationRules);
-  };
-
-  const toggleRule = (id) => {
-    const updatedRules = rules.map((rule) =>
-      rule.id === id
-        ? { ...rule, active: !rule.active }
-        : rule
-    );
+    updatedRules[index].active = !updatedRules[index].active;
 
     setRules(updatedRules);
   };
 
   return (
-    <div style={{ padding: "30px" }}>
+    <div style={{ padding: "30px", fontFamily: "Arial" }}>
       <h1>Salesforce Validation Rule Manager</h1>
 
-      {!accessToken ? (
-        <button onClick={login}>
+      {!loggedIn ? (
+        <button onClick={loginToSalesforce}>
           Login with Salesforce
         </button>
       ) : (
         <>
           <h2>Login Successful 🎉</h2>
 
-          <button onClick={getValidationRules}>
-            Get Validation Rules
-          </button>
-
-          <h2 style={{ marginTop: "30px" }}>
-            Validation Rules
-          </h2>
+          <h2>Validation Rules</h2>
 
           <table border="1" cellPadding="10">
             <thead>
@@ -100,22 +69,16 @@ function App() {
             </thead>
 
             <tbody>
-              {rules.map((rule) => (
-                <tr key={rule.id}>
+              {rules.map((rule, index) => (
+                <tr key={index}>
                   <td>{rule.name}</td>
 
                   <td>
-                    {rule.active
-                      ? "Active"
-                      : "Inactive"}
+                    {rule.active ? "Active" : "Inactive"}
                   </td>
 
                   <td>
-                    <button
-                      onClick={() =>
-                        toggleRule(rule.id)
-                      }
-                    >
+                    <button onClick={() => toggleRule(index)}>
                       Toggle
                     </button>
                   </td>
