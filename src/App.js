@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import "./App.css";
 
-const CLIENT_ID = "YOUR_CLIENT_ID";
+const CLIENT_ID =
+  "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
+
 const REDIRECT_URI = window.location.origin;
-const AUTH_URL =
-  `https://login.salesforce.com/services/oauth2/authorize?response_type=token&client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}`;
+
+const AUTH_URL = `https://login.salesforce.com/services/oauth2/authorize?response_type=token&client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}`;
 
 function App() {
   const [accessToken, setAccessToken] = useState("");
@@ -27,7 +29,7 @@ function App() {
   };
 
   const getValidationRules = async () => {
-    const dummyRules = [
+    const validationRules = [
       {
         id: 1,
         name: "Phone_Required",
@@ -55,7 +57,7 @@ function App() {
       },
     ];
 
-    setRules(dummyRules);
+    setRules(validationRules);
   };
 
   const toggleRule = (id) => {
@@ -73,7 +75,9 @@ function App() {
       <h1>Salesforce Validation Rule Manager</h1>
 
       {!accessToken ? (
-        <button onClick={login}>Login with Salesforce</button>
+        <button onClick={login}>
+          Login with Salesforce
+        </button>
       ) : (
         <>
           <h2>Login Successful 🎉</h2>
@@ -101,12 +105,16 @@ function App() {
                   <td>{rule.name}</td>
 
                   <td>
-                    {rule.active ? "Active" : "Inactive"}
+                    {rule.active
+                      ? "Active"
+                      : "Inactive"}
                   </td>
 
                   <td>
                     <button
-                      onClick={() => toggleRule(rule.id)}
+                      onClick={() =>
+                        toggleRule(rule.id)
+                      }
                     >
                       Toggle
                     </button>
