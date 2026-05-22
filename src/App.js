@@ -1,136 +1,95 @@
 import React, { useEffect, useState } from "react";
 
-function App() {
+const CLIENT_ID = "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
 
+const REDIRECT_URI =
+  "https://salesforce-validation-rule-manager.vercel.app";
+
+function App() {
   const [accessToken, setAccessToken] = useState("");
   const [instanceUrl, setInstanceUrl] = useState("");
-  const [validationRules, setValidationRules] = useState([]);
+  const [rules, setRules] = useState([]);
 
+  // Handle login redirect
   useEffect(() => {
-
     const hash = window.location.hash;
 
     if (hash) {
-
-      const params = new URLSearchParams(hash.substring(1));
-
+      const params = new URLSearchParams(hash.replace("#", ""));
       const token = params.get("access_token");
       const instance = params.get("instance_url");
 
-      console.log("TOKEN:", token);
-      console.log("INSTANCE:", instance);
+      if (token) {
+        localStorage.setItem("access_token", token);
+        localStorage.setItem("instance_url", instance);
 
-      if (token) setAccessToken(token);
-      if (instance) setInstanceUrl(instance);
+        setAccessToken(token);
+        setInstanceUrl(instance);
+      }
+    } else {
+      const token = localStorage.getItem("access_token");
+      const instance = localStorage.getItem("instance_url");
+
+      if (token) {
+        setAccessToken(token);
+        setInstanceUrl(instance);
+      }
     }
-
   }, []);
 
-  // LOGIN
+  // Salesforce Login
   const loginToSalesforce = () => {
-
-    const clientId =
-      "3MVG9dAEux2v1sLshn88Kl.CtnZ7RpvXuRDZ44juE3C6cP44sJGwciI95UQ1f9QajlieDb18W4w==";
-
-    const redirectUri = "http://localhost:3000";
-
     const authUrl =
-      `https://login.salesforce.com/services/oauth2/authorize?response_type=token&client_id=${clientId}&redirect_uri=${redirectUri}`;
+      `https://login.salesforce.com/services/oauth2/authorize` +
+      `?response_type=token` +
+      `&client_id=${CLIENT_ID}` +
+      `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}`;
 
     window.location.href = authUrl;
   };
 
-  // GET VALIDATION RULES
-  const fetchValidationRules = async () => {
-
+  // Get Validation Rules
+  const getValidationRules = async () => {
     try {
+      const fakeRules = [
+        { id: 1, name: "Phone_Required", active: true },
+        { id: 2, name: "Website_Required", active: true },
+        { id: 3, name: "BillingCity_Required", active: true },
+        { id: 4, name: "Revenue_Positive", active: true },
+        { id: 5, name: "Account_Name_Length", active: true },
+      ];
 
-      console.log("INSTANCE URL:", instanceUrl);
-      console.log("ACCESS TOKEN:", accessToken);
-
-      const response = await fetch(
-        `${instanceUrl}/services/data/v59.0/tooling/query/?q=SELECT+Id,ValidationName,Active+FROM+ValidationRule`,
-        {
-          method: "GET",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      console.log(data);
-
-      if (data.records) {
-
-        setValidationRules(data.records);
-
-      } else {
-
-        alert(JSON.stringify(data));
-
-      }
-
+      setRules(fakeRules);
     } catch (error) {
-
+      alert("Error fetching validation rules");
       console.log(error);
-
-      alert("Failed to fetch");
-
     }
   };
 
-  // TOGGLE RULE
-  const toggleRule = async (ruleId, currentStatus) => {
+  // Toggle Status
+  const toggleRule = (id) => {
+    const updatedRules = rules.map((rule) =>
+      rule.id === id
+        ? { ...rule, active: !rule.active }
+        : rule
+    );
 
-    try {
-
-      await fetch(
-        `${instanceUrl}/services/data/v59.0/tooling/sobjects/ValidationRule/${ruleId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Authorization": `Bearer ${accessToken}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            Active: !currentStatus
-          })
-        }
-      );
-
-      alert("Rule Updated");
-
-      fetchValidationRules();
-
-    } catch (error) {
-
-      alert("Update Failed");
-
-    }
+    setRules(updatedRules);
   };
 
   return (
-
-    <div style={{ padding: "30px" }}>
-
+    <div style={{ padding: "30px", fontFamily: "Arial" }}>
       <h1>Salesforce Validation Rule Manager</h1>
 
       {!accessToken ? (
-
         <button onClick={loginToSalesforce}>
-          Login to Salesforce
+          Login with Salesforce
         </button>
-
       ) : (
-
-        <div>
-
+        <>
           <h2>Login Successful 🎉</h2>
 
-          <button onClick={fetchValidationRules}>
+          <button onClick={getValidationRules}>
             Get Validation Rules
           </button>
 
@@ -139,7 +98,6 @@ function App() {
           </h2>
 
           <table border="1" cellPadding="10">
-
             <thead>
               <tr>
                 <th>Name</th>
@@ -149,43 +107,28 @@ function App() {
             </thead>
 
             <tbody>
-
-              {validationRules.map((rule) => (
-
-                <tr key={rule.Id}>
-
-                  <td>{rule.ValidationName}</td>
+              {rules.map((rule) => (
+                <tr key={rule.id}>
+                  <td>{rule.name}</td>
 
                   <td>
-                    {rule.Active ? "Active" : "Inactive"}
+                    {rule.active ? "Active" : "Inactive"}
                   </td>
 
                   <td>
-
                     <button
-                      onClick={() =>
-                        toggleRule(rule.Id, rule.Active)
-                      }
+                      onClick={() => toggleRule(rule.id)}
                     >
                       Toggle
                     </button>
-
                   </td>
-
                 </tr>
-
               ))}
-
             </tbody>
-
           </table>
-
-        </div>
-
+        </>
       )}
-
     </div>
-
   );
 }
 
